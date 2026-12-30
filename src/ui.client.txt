@@ -2,7 +2,20 @@
 const $ = (id) => document.getElementById(id);
 const KIND = { chat: "会話", question: "質問", answer: "回答", report: "報告", result: "最終報告", alert: "警告", request: "依頼", ack: "受領", progress: "進捗", state: "状態変更", decision: "判断" };
 const ROLE = { commander: "司令塔", operator: "運用者", worker: "作業者" };
-let token = sessionStorage.getItem("agent-room-token") || "";
+const TOKEN_KEY = "agent-room-token";
+function tokenFromHash() {
+  const hash = location.hash.slice(1);
+  if (!hash) return "";
+  try {
+    const params = new URLSearchParams(hash);
+    return (params.get("token") || decodeURIComponent(hash)).trim();
+  } catch { return hash.trim(); }
+}
+let token = tokenFromHash();
+if (token) history.replaceState(null, "", location.pathname + location.search);
+else {
+  try { token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ""; } catch {}
+}
 let after = 0, timer = null, busy = false, queue = Promise.resolve();
 let myName = "", myRole = "", names = [], lastDay = "", tasksShown = "";
 let stick = true; // 一番下を見ている間だけ、新着に合わせて自動で下へ送る
@@ -449,7 +462,7 @@ function logout() {
   setReply(null);
   tosShown = "";
   pickTo("*");
-  sessionStorage.removeItem("agent-room-token");
+  try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch {}
   for (const id of ["messages", "task-list", "agent-list"]) $(id).replaceChildren();
   setView("all");
   showTab("chat");
@@ -534,7 +547,7 @@ const refresh = () => (queue = queue.then(load));
 async function start() {
   try {
     const me = await api("me");
-    sessionStorage.setItem("agent-room-token", token);
+    try { localStorage.setItem(TOKEN_KEY, token); sessionStorage.removeItem(TOKEN_KEY); } catch {}
     myName = me.name;
     myRole = me.role;
     $("me").textContent = `${me.name}（${ROLE[me.role]}）`;

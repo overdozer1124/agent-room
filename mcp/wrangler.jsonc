@@ -1,0 +1,17 @@
+{
+  // agent-room 本体とは別の Worker として公開します。
+  // ROOM_URL は自分の会議室のアドレスに書き換えてください。
+  "name": "agent-room-mcp",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ROOM_URL": "https://agent-room.<自分のサブドメイン>.workers.dev"
+  },
+  // 同じ Cloudflare アカウントの Worker 同士は公開URL経由で呼べないため、
+  // 会議室本体へのサービスバインディングを使います（service は本体の Worker 名）。
+  "services": [
+    { "binding": "ROOM_SERVICE", "service": "agent-room" }
+  ]
+}
